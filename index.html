@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ArtUp | Global Logistics Marketplace</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        klein: '#002FA7',
+                        offwhite: '#F9FAFB',
+                        dark: '#111111',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    animation: {
+                        'slide-up': 'slideUp 0.3s ease-out',
+                        'fade-in': 'fadeIn 0.2s ease-out',
+                    },
+                    keyframes: {
+                        slideUp: { '0%': { transform: 'translateY(100%)' }, '100%': { transform: 'translateY(0)' } },
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #F9FAFB; color: #111; -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        /* "Touch" Effect */
+        .touch-effect { transition: transform 0.1s ease, opacity 0.1s; cursor: pointer; }
+        .touch-effect:active { transform: scale(0.95); opacity: 0.8; }
+        
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <div id="app" class="flex-grow flex flex-col relative pb-20 md:pb-0"></div>
+
+    <script>
+        /** --- 1. DATABASES & CONFIG --- */
+        const DICTIONARY = {
+            it: {
+                nav_market: "Home", nav_upload: "Carica", nav_profile: "Profilo",
+                filters: "Filtri", apply: "Applica", search: "Cerca opera...",
+                type: "Tipologia", transport: "Logistica",
+                painting: "Dipinto", sculpture: "Scultura", video: "Video Art", visual: "Visual Art", perform: "Performance", other: "Altro",
+                crate: "Cassa Speciale", standard: "Corriere Std", van: "Van Dedicato",
+                details: "Dettagli", artist: "Artista", contact: "Contatta",
+                ship_calc: "Calcola Spedizione", calculate: "Calcola", cost: "Costo", distance: "Distanza",
+                upload_title: "Nuova Opera", form_title: "Titolo", form_price: "Prezzo", publish: "Pubblica",
+                views: "Visite", sales: "Vendite", bio: "Biografia", works: "Altre Opere"
+            },
+            en: {
+                nav_market: "Home", nav_upload: "Upload", nav_profile: "Profile",
+                filters: "Filters", apply: "Apply", search: "Search...",
+                type: "Category", transport: "Logistics",
+                painting: "Painting", sculpture: "Sculpture", video: "Video Art", visual: "Visual Art", perform: "Performance", other: "Other",
+                crate: "Custom Crate", standard: "Standard Courier", van: "Dedicated Van",
+                details: "Details", artist: "Artist", contact: "Contact",
+                ship_calc: "Shipping Calc", calculate: "Calculate", cost: "Cost", distance: "Distance",
+                upload_title: "New Artwork", form_title: "Title", form_price: "Price", publish: "Publish",
+                views: "Views", sales: "Sales", bio: "Biography", works: "More Works"
+            },
+            es: {
+                nav_market: "Inicio", nav_upload: "Subir", nav_profile: "Perfil",
+                filters: "Filtros", apply: "Aplicar", search: "Buscar...",
+                type: "Categoría", transport: "Logística",
+                painting: "Pintura", sculpture: "Escultura", video: "Video Arte", visual: "Artes Visuales", perform: "Performance", other: "Otro",
+                crate: "Caja Especial", standard: "Mensajería", van: "Camión",
+                details: "Detalles", artist: "Artista", contact: "Contactar",
+                ship_calc: "Calcular Envío", calculate: "Calcular", cost: "Costo", distance: "Distancia",
+                upload_title: "Nueva Obra", form_title: "Título", form_price: "Precio", publish: "Publicar",
+                views: "Vistas", sales: "Ventas", bio: "Biografía", works: "Más Obras"
+            },
+            fr: { nav_market: "Accueil", nav_upload: "Publier", nav_profile: "Profil", filters: "Filtres", apply: "Appliquer", search: "Rechercher...", type: "Catégorie", transport: "Logistique", painting: "Peinture", sculpture: "Sculpture", video: "Vidéo", crate: "Caisse", standard: "Standard", van: "Camion", details: "Détails", artist: "Artiste", contact: "Contact", ship_calc: "Calcul", calculate: "Calculer", cost: "Coût", distance: "Distance", upload_title: "Nouvelle Œuvre", form_title: "Titre", form_price: "Prix", publish: "Publier", views: "Vues", sales: "Ventes", bio: "Biographie", works: "Autres Œuvres" },
+            de: { nav_market: "Home", nav_upload: "Upload", nav_profile: "Profil", filters: "Filter", apply: "Anwenden", search: "Suche...", type: "Kategorie", transport: "Logistik", painting: "Gemälde", sculpture: "Skulptur", video: "Video", crate: "Kiste", standard: "Standard", van: "Transporter", details: "Details", artist: "Künstler", contact: "Kontakt", ship_calc: "Versand", calculate: "Berechnen", cost: "Kosten", distance: "Distanz", upload_title: "Neues Werk", form_title: "Titel", form_price: "Preis", publish: "Veröffentlichen", views: "Ansichten", sales: "Verkäufe", bio: "Biografie", works: "Werke" },
+            zh: { nav_market: "首页", nav_upload: "上传", nav_profile: "个人", filters: "筛选", apply: "应用", search: "搜索...", type: "类别", transport: "物流", painting: "绘画", sculpture: "雕塑", video: "视频", crate: "木箱", standard: "标准", van: "专车", details: "详情", artist: "艺术家", contact: "联系", ship_calc: "运费", calculate: "计算", cost: "费用", distance: "距离", upload_title: "新作品", form_title: "标题", form_price: "价格", publish: "发布", views: "浏览", sales: "销售", bio: "简介", works: "更多作品" }
+        };
+
+        const SEED_DATA = [
+            { id: 1, title: "Blue Abstract", artist: "Elena R.", artistId: "a1", type: "painting", price: 1200, loc: "Milano, IT", h: 80, w: 60, d: 5, weight: 4, img: "https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=600&q=80" },
+            { id: 2, title: "Steel Giant", artist: "Kenji S.", artistId: "a2", type: "sculpture", price: 15000, loc: "Tokyo, JP", h: 200, w: 150, d: 150, weight: 120, img: "https://images.unsplash.com/photo-1554188248-986adbb73be0?w=600&q=80" },
+            { id: 3, title: "Neon Loop", artist: "Sarah M.", artistId: "a3", type: "video", price: 4500, loc: "New York, US", h: 0, w: 0, d: 0, weight: 1, img: "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?w=600&q=80" },
+            { id: 4, title: "Clay Vase", artist: "Marco B.", artistId: "a4", type: "sculpture", price: 400, loc: "Rome, IT", h: 30, w: 20, d: 20, weight: 3, img: "https://images.unsplash.com/photo-1610701596007-11502861dcfa?w=600&q=80" },
+            { id: 5, title: "Visual Noise", artist: "Elena R.", artistId: "a1", type: "visual", price: 2100, loc: "Berlin, DE", h: 100, w: 100, d: 2, weight: 5, img: "https://images.unsplash.com/photo-1549490349-8643362247b5?w=600&q=80" }
+        ];
+
+        const ARTISTS = {
+            "a1": { name: "Elena Rossi", bio: "Visual Artist.", img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80", phone: "+39 333 0000", email: "elena@art.com" },
+            "me": { name: "My Profile", bio: "Collector", img: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&q=80", phone: "+1 000 000", email: "me@art.com" }
+        };
+
+        /** --- 2. STATE --- */
+        const store = {
+            lang: 'it',
+            view: 'market',
+            modalOpen: false,
+            artworks: [],
+            activeFilters: { types: [], logistics: [] },
+            selectedArt: null,
+            selectedArtist: null,
+            shippingRes: null,
+
+            init() {
+                const s = localStorage.getItem('artup_v3');
+                this.artworks = s ? JSON.parse(s) : [...SEED_DATA];
+                this.render();
+            },
+            save() { localStorage.setItem('artup_v3', JSON.stringify(this.artworks)); },
+
+            // Navigation
+            setView(v) { this.view = v; window.scrollTo(0,0); this.render(); },
+            setLang(l) { this.lang = l; this.render(); },
+            toggleModal(st) { this.modalOpen = st; this.render(); },
+
+            // BACK LOGIC
+            goBack() {
+                if (this.view === 'artist' && this.selectedArt) {
+                    // Se ero su un'opera e ho cliccato l'artista, torna all'opera
+                    this.setView('details');
+                } else {
+                    // Altrimenti torna sempre alla home
+                    this.setView('market');
+                }
+            },
+
+            goToDetails(id) {
+                this.selectedArt = this.artworks.find(a => a.id === id);
+                this.shippingRes = null;
+                this.setView('details');
+            },
+            goToArtist(id) {
+                this.selectedArtist = ARTISTS[id] || { name: "Unknown", bio: "-", img: "" };
+                this.setView('artist');
+            },
+
+            // Logic
+            getLogistics(h, w, d, kg) {
+                const dim = Number(h)+Number(w)+Number(d);
+                if (dim > 300 || kg > 80) return { id: 'crate', color: 'bg-red-100 text-red-800', icon: 'fa-box-open' };
+                if (dim > 150 || kg > 20) return { id: 'van', color: 'bg-yellow-100 text-yellow-800', icon: 'fa-truck-moving' };
+                return { id: 'standard', color: 'bg-green-100 text-green-800', icon: 'fa-cube' };
+            },
+
+            toggleFilter(cat, val) {
+                const idx = this.activeFilters[cat].indexOf(val);
+                if (idx > -1) this.activeFilters[cat].splice(idx, 1);
+                else this.activeFilters[cat].push(val);
+                this.render();
+            },
+            
+            applyFilters() { this.modalOpen = false; this.render(); },
+
+            uploadArt(form) {
+                const d = new FormData(form);
+                this.artworks.unshift({
+                    id: Date.now(),
+                    title: d.get('title'),
+                    artist: "Me", artistId: "me",
+                    type: d.get('type'),
+                    price: Number(d.get('price')),
+                    loc: d.get('loc'),
+                    h: d.get('h'), w: d.get('w'), d: d.get('d'), weight: d.get('weight'),
+                    img: d.get('img') || "https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=600&q=80"
+                });
+                this.save();
+                this.setView('market');
+            },
+
+            calcShipping() {
+                const d = Math.floor(Math.random() * 2000) + 100;
+                this.shippingRes = { dist: d, cost: Math.floor(d * 0.1) + 40 };
+                this.render();
+            },
+
+            // --- RENDERER ---
+            render() {
+                const t = DICTIONARY[this.lang];
+                const app = document.getElementById('app');
+
+                // Header
+                let header = `
+                    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100 px-4 h-16 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            ${this.view !== 'market' 
+                                ? `<button onclick="store.goBack()" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center touch-effect text-dark"><i class="fas fa-arrow-left"></i></button>`
+                                : `<div class="w-9 h-9 bg-klein rounded flex items-center justify-center text-white font-serif font-bold text-lg cursor-pointer" onclick="store.setView('market')">A</div>`
+                            }
+                            <h1 class="font-serif text-lg font-bold hidden md:block cursor-pointer" onclick="store.setView('market')">ArtUp.</h1>
+                        </div>
+                        
+                        <!-- Desktop Menu -->
+                        <div class="hidden md:flex gap-6 absolute left-1/2 -translate-x-1/2">
+                            <button onclick="store.setView('market')" class="${this.view==='market'?'text-klein font-bold':'text-gray-500'} touch-effect">${t.nav_market}</button>
+                            <button onclick="store.setView('upload')" class="${this.view==='upload'?'text-klein font-bold':'text-gray-500'} touch-effect">${t.nav_upload}</button>
+                            <button onclick="store.setView('profile')" class="${this.view==='profile'?'text-klein font-bold':'text-gray-500'} touch-effect">${t.nav_profile}</button>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <select onchange="store.setLang(this.value)" class="bg-gray-100 rounded text-xs font-bold px-2 py-1.5 outline-none uppercase cursor-pointer">
+                                <option value="it" ${this.lang==='it'?'selected':''}>IT</option>
+                                <option value="en" ${this.lang==='en'?'selected':''}>EN</option>
+                                <option value="es" ${this.lang==='es'?'selected':''}>ES</option>
+                                <option value="fr" ${this.lang==='fr'?'selected':''}>FR</option>
+                                <option value="de" ${this.lang==='de'?'selected':''}>DE</option>
+                                <option value="zh" ${this.lang==='zh'?'selected':''}>CN</option>
+                            </select>
+                            ${this.view === 'market' ? `<button onclick="store.toggleModal(true)" class="w-9 h-9 bg-dark text-white rounded flex items-center justify-center touch-effect"><i class="fas fa-sliders-h text-xs"></i></button>` : ''}
+                        </div>
+                    </header>
+                `;
+
+                // Content
+                let main = '';
+
+                if (this.view === 'market') {
+                    const filtered = this.artworks.filter(a => {
+                        const log = this.getLogistics(a.h, a.w, a.d, a.weight);
+                        const typeMatch = this.activeFilters.types.length === 0 || this.activeFilters.types.includes(a.type);
+                        const logMatch = this.activeFilters.logistics.length === 0 || this.activeFilters.logistics.includes(log.id);
+                        return typeMatch && logMatch;
+                    });
+
+                    main = `
+                    <main class="p-4 md:p-6 max-w-[1400px] mx-auto w-full animate-fade-in">
+                        ${filtered.length === 0 ? `<div class="text-center py-20 text-gray-400">No results.</div>` : ''}
+                        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
+                            ${filtered.map(a => {
+                                const log = this.getLogistics(a.h, a.w, a.d, a.weight);
+                                return `
+                                <div onclick="store.goToDetails(${a.id})" class="bg-white rounded-xl p-2 md:p-3 shadow-sm border border-gray-100 touch-effect relative group">
+                                    <div class="aspect-[3/4] rounded-lg overflow-hidden bg-gray-200 relative mb-2">
+                                        <img src="${a.img}" class="w-full h-full object-cover">
+                                        <div class="absolute bottom-2 right-2 w-7 h-7 bg-white rounded-full flex items-center justify-center shadow-md text-dark">
+                                            <i class="fas fa-arrow-right text-[10px]"></i>
+                                        </div>
+                                    </div>
+                                    <div class="px-1">
+                                        <h3 class="font-serif font-bold text-sm truncate">${a.title}</h3>
+                                        <p class="text-[10px] text-gray-500 mb-1">${a.artist}</p>
+                                        <div class="flex justify-between items-center mt-1">
+                                            <span class="font-bold text-xs">€${a.price}</span>
+                                            <span class="text-[9px] px-1.5 py-0.5 rounded ${log.color} uppercase"><i class="fas ${log.icon}"></i></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </main>`;
+                } 
+                else if (this.view === 'details') {
+                    const a = this.selectedArt;
+                    const log = this.getLogistics(a.h, a.w, a.d, a.weight);
+                    
+                    main = `
+                    <main class="animate-slide-up bg-white min-h-[calc(100vh-64px)]">
+                        <div class="max-w-6xl mx-auto md:p-8">
+                            <div class="flex flex-col md:flex-row gap-8">
+                                <!-- Image (Compact) -->
+                                <div class="w-full md:w-1/3 bg-gray-100 md:rounded-2xl overflow-hidden max-h-[50vh] md:max-h-[70vh] relative">
+                                    <img src="${a.img}" class="w-full h-full object-cover">
+                                </div>
+
+                                <!-- Info -->
+                                <div class="w-full md:w-2/3 p-6 md:p-0">
+                                    <div class="flex gap-2 mb-2">
+                                        <span class="bg-gray-100 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">${t[a.type] || a.type}</span>
+                                        <span class="${log.color} px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide"><i class="fas ${log.icon} mr-1"></i>${t[log.id]}</span>
+                                    </div>
+                                    <h1 class="font-serif text-3xl font-bold mb-1">${a.title}</h1>
+                                    <div onclick="store.goToArtist('${a.artistId}')" class="flex items-center gap-2 mb-6 cursor-pointer touch-effect w-max">
+                                        <div class="w-6 h-6 rounded-full bg-gray-200 overflow-hidden"><img src="${ARTISTS[a.artistId]?.img || ''}" class="w-full h-full object-cover"></div>
+                                        <p class="text-klein text-sm font-medium underline decoration-1 underline-offset-2">${a.artist}</p>
+                                    </div>
+
+                                    <div class="bg-offwhite p-4 rounded-xl border border-gray-100 mb-6 max-w-md">
+                                        <div class="flex justify-between mb-4 pb-4 border-b border-gray-200">
+                                            <div><div class="text-[10px] text-gray-500 uppercase">Size</div><div class="text-sm font-medium">${a.h}×${a.w}×${a.d} cm</div></div>
+                                            <div><div class="text-[10px] text-gray-500 uppercase">Weight</div><div class="text-sm font-medium">${a.weight} kg</div></div>
+                                            <div><div class="text-[10px] text-gray-500 uppercase">Price</div><div class="text-lg font-bold">€${a.price}</div></div>
+                                        </div>
+                                        <h4 class="text-xs font-bold mb-2 uppercase flex items-center gap-1"><i class="fas fa-map-marker-alt"></i> ${a.loc}</h4>
+                                        <div class="h-24 bg-gray-200 rounded-lg overflow-hidden mb-2 relative">
+                                            <iframe width="100%" height="100%" src="https://maps.google.com/maps?q=${encodeURIComponent(a.loc)}&t=&z=10&ie=UTF8&iwloc=&output=embed" frameborder="0" scrolling="no" style="border:0"></iframe>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <input type="text" placeholder="City..." class="w-full text-sm p-2 border rounded focus:border-klein outline-none">
+                                            <button onclick="store.calcShipping()" class="bg-dark text-white px-3 rounded text-xs font-bold touch-effect">${t.calculate}</button>
+                                        </div>
+                                        ${this.shippingRes ? `<div class="mt-2 text-xs font-bold text-klein animate-fade-in">${t.distance}: ~${this.shippingRes.dist}km • ${t.cost}: €${this.shippingRes.cost}</div>` : ''}
+                                    </div>
+                                    <button class="w-full md:w-auto px-8 py-3 bg-klein text-white font-bold rounded-lg shadow-lg touch-effect">${t.contact}</button>
+                                </div>
+                            </div>
+                        </div>
+                    </main>`;
+                }
+                else if (this.view === 'upload') {
+                    main = `
+                    <main class="p-6 max-w-lg mx-auto animate-fade-in pb-24">
+                        <h2 class="font-serif text-2xl font-bold mb-6">${t.upload_title}</h2>
+                        <form onsubmit="event.preventDefault(); store.uploadArt(this)" class="space-y-4">
+                            <input type="text" name="title" placeholder="${t.form_title}" required class="w-full p-3 bg-white border border-gray-200 rounded-lg outline-none focus:border-klein">
+                            <select name="type" class="w-full p-3 bg-white border border-gray-200 rounded-lg outline-none">
+                                <option value="painting">${t.painting}</option><option value="sculpture">${t.sculpture}</option><option value="video">${t.video}</option>
+                            </select>
+                            <input type="text" name="loc" placeholder="Location (es. Rome, IT)" required class="w-full p-3 bg-white border border-gray-200 rounded-lg outline-none focus:border-klein">
+                            <input type="text" name="img" placeholder="Image URL..." class="w-full p-3 bg-white border border-gray-200 rounded-lg outline-none focus:border-klein">
+                            <div class="grid grid-cols-2 gap-4"><input type="number" name="price" placeholder="${t.form_price}" required class="w-full p-3 bg-white border border-gray-200 rounded-lg"><input type="number" name="weight" placeholder="Kg" required class="w-full p-3 bg-white border border-gray-200 rounded-lg"></div>
+                            <div class="grid grid-cols-3 gap-2"><input type="number" name="h" placeholder="H" required class="p-3 bg-white border rounded-lg"><input type="number" name="w" placeholder="W" required class="p-3 bg-white border rounded-lg"><input type="number" name="d" placeholder="D" required class="p-3 bg-white border rounded-lg"></div>
+                            <button class="w-full py-3 bg-dark text-white font-bold rounded-lg touch-effect mt-2">${t.publish}</button>
+                        </form>
+                    </main>`;
+                }
+                else if (this.view === 'artist' || this.view === 'profile') {
+                    const isMe = this.view === 'profile';
+                    const p = isMe ? ARTISTS['me'] : this.selectedArtist;
+                    main = `
+                    <main class="p-6 max-w-3xl mx-auto animate-fade-in pb-24">
+                        <div class="flex flex-col md:flex-row items-center md:items-start gap-6 mb-8">
+                            <img src="${p.img}" class="w-24 h-24 rounded-full object-cover bg-gray-200">
+                            <div class="text-center md:text-left">
+                                <h1 class="font-serif text-2xl font-bold">${p.name}</h1>
+                                <p class="text-gray-500 text-sm mb-2">${p.bio}</p>
+                                <div class="flex gap-2 justify-center md:justify-start">
+                                    <button class="px-4 py-1.5 bg-dark text-white rounded-full text-xs font-bold touch-effect">${t.contact}</button>
+                                </div>
+                            </div>
+                        </div>
+                        <h3 class="font-bold border-b pb-2 mb-4">${t.works}</h3>
+                        <div class="grid grid-cols-3 md:grid-cols-5 gap-3">
+                            ${this.artworks.filter(a => isMe ? a.artistId === 'me' : a.artistId === this.selectedArt?.artistId).map(a => `
+                                <div onclick="store.goToDetails(${a.id})" class="aspect-square bg-gray-200 rounded overflow-hidden touch-effect cursor-pointer"><img src="${a.img}" class="w-full h-full object-cover"></div>
+                            `).join('')}
+                        </div>
+                    </main>`;
+                }
+
+                // Modal
+                let modal = this.modalOpen ? `
+                <div class="fixed inset-0 z-[60] flex items-end sm:items-center sm:justify-center">
+                    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="store.toggleModal(false)"></div>
+                    <div class="bg-white w-full sm:w-96 p-6 rounded-t-2xl sm:rounded-2xl relative animate-slide-up z-10 max-h-[85vh] overflow-y-auto">
+                        <div class="flex justify-between mb-4"><h2 class="font-serif text-xl font-bold">${t.filters}</h2><button onclick="store.toggleModal(false)"><i class="fas fa-times"></i></button></div>
+                        <div class="space-y-4 mb-6">
+                            <div>
+                                <h3 class="text-xs font-bold text-gray-400 uppercase mb-2">${t.type}</h3>
+                                <div class="flex flex-wrap gap-2">
+                                    ${['painting','sculpture','video','visual','perform','other'].map(k => {
+                                        const active = this.activeFilters.types.includes(k);
+                                        return `<button onclick="store.toggleFilter('types','${k}')" class="px-3 py-1 rounded-full text-xs border ${active?'bg-klein text-white border-klein':'bg-white text-gray-600 border-gray-200'}">${t[k]}</button>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-xs font-bold text-gray-400 uppercase mb-2">${t.transport}</h3>
+                                <div class="space-y-2">
+                                    ${['standard','van','crate'].map(k => {
+                                        const active = this.activeFilters.logistics.includes(k);
+                                        return `<button onclick="store.toggleFilter('logistics','${k}')" class="w-full flex items-center justify-between p-3 rounded-lg border text-xs font-bold ${active?'bg-blue-50 border-klein text-klein':'border-gray-100 text-gray-500'}"><span>${t[k]}</span><i class="fas fa-check ${active?'opacity-100':'opacity-0'}"></i></button>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="store.applyFilters()" class="w-full py-3 bg-dark text-white font-bold rounded-lg touch-effect">${t.apply}</button>
+                    </div>
+                </div>` : '';
+
+                // Tab Bar
+                let tabbar = `
+                <nav class="md:hidden fixed bottom-0 w-full bg-white border-t border-gray-100 pb-safe z-40 h-16 grid grid-cols-3 items-center">
+                    <button onclick="store.setView('market')" class="flex flex-col items-center gap-1 ${this.view==='market'?'text-klein':'text-gray-400'}"><i class="fas fa-home"></i><span class="text-[9px] font-bold">${t.nav_market}</span></button>
+                    <button onclick="store.setView('upload')" class="flex justify-center"><div class="w-10 h-10 bg-dark rounded-full text-white flex items-center justify-center touch-effect -mt-6 border-4 border-offwhite shadow"><i class="fas fa-plus"></i></div></button>
+                    <button onclick="store.setView('profile')" class="flex flex-col items-center gap-1 ${this.view==='profile'?'text-klein':'text-gray-400'}"><i class="fas fa-user"></i><span class="text-[9px] font-bold">${t.nav_profile}</span></button>
+                </nav>`;
+
+                app.innerHTML = header + main + tabbar + modal;
+            }
+        };
+
+        store.init();
+    </script>
+</body>
+</html>
